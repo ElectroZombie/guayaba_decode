@@ -123,3 +123,21 @@ flutter build ios
 ## Licensing
 
 This is a private project by ElectroZombie. See root for details.
+
+## ElectroZombie Basics Directives
+
+This project follows the ElectroZombie basics programming directives:
+
+1. **Documentation** — Documentation is created in a `docs` folder and includes `AGENTS.md` with project overview, architecture, and usage information.
+
+2. **Skill Usage** — Pertinent skills are used when the technology demands it and they are available (e.g., dart, flutter, go skills as applicable).
+
+3. **Clarification** — Ambiguous situations or choices are clarified with the user before proceeding with implementation.
+
+4. **Roadmap & Docs Updates** — The roadmap and all documentation are kept updated in every step of the development process.
+
+5. **Git Commits** — Changes are committed in every logical step using the user's global git identity.
+
+6. **Git Identity** — The user's global git identity (name and email) is used for all commits. This project uses:
+   - Name: ElectroZombie
+   - Email: daphniphyllum901@gmail.com
