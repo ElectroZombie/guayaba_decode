@@ -22,15 +22,11 @@ class GuayabaDecode {
         K: IconModel(active: true)),
     2: Tuple(
         T: Tuple(
-            T: GuayabaDecode.encryptMethod2, K: GuayabaDecode.decryptMethod2),
-        K: IconModel(active: false)),
-    3: Tuple(
-        T: Tuple(
             T: GuayabaDecode.encryptMethod3, K: GuayabaDecode.decryptMethod3),
         K: IconModel(active: false)),
   };
 
-  static void load() async {
+  static Future<void> load() async {
     if (_charList.isEmpty) {
       _charList = await _loadCL();
       _cryptMap = CryptMap(_charList);
@@ -47,10 +43,21 @@ class GuayabaDecode {
     return List.generate(_jsonData.length, (i) => _jsonData[i]['char']);
   }
 
-  static String encryptMethod1(String text) {
-    String textEncrypt = "";
+  static String generateSalt({int length = 16}) {
+    final rand = Random.secure();
+    final codes = <int>[];
+    for (int i = 0; i < length; i++) {
+      codes.add(rand.nextInt(128) + 32); // Printable ASCII range
+    }
+    return codes.map((c) => String.fromCharCode(c)).join();
+  }
 
-    DataModel data = _cryptMap.generateMap();
+  static String encryptMethod1(String text, {String? salt}) {
+    // Generate or use provided salt
+    final saltValue = salt ?? generateSalt();
+    final data = _cryptMap.generateMap(salt: saltValue);
+
+    String textEncrypt = "";
     for (int i = 0; i < text.length; i++) {
       textEncrypt += data.mAsciiUni[text[i]]!;
     }
@@ -58,100 +65,87 @@ class GuayabaDecode {
         textEncrypt +
         _cryptMap.charList[data.gap];
 
-    return textEncrypt;
+    // Prepend salt if it was newly generated (not provided)
+    final result = salt == null ? saltValue + textEncrypt : textEncrypt;
+    return result;
   }
 
-  static String encryptMethod2(String text) {
-    String textEncrypt =
-        _cryptMap.charList[const AsciiEncoder().convert(text)[0]];
+  static String encryptMethod3(String text, {String? salt}) {
+    // Generate or use provided salt
+    final saltValue = salt ?? generateSalt();
+    final data = _cryptMap.generateSimpleMap(salt: saltValue);
 
-    for (int i = 1; i < text.length; i++) {
-      int gap = 0;
-      if (i >= text.length / 3 && i <= (text.length * 2) / 3) {
-        gap = text.length % 20 + 1;
-      } else if (i >= (text.length * 2) / 3 && i <= text.length) {
-        gap = text.length % 50 + 1;
-      }
-
-      textEncrypt += _cryptMap.charList[const AsciiEncoder().convert(text)[0] +
-          (text.length % 100 + 1) +
-          gap +
-          const AsciiEncoder().convert(text)[i] *
-              const AsciiEncoder().convert(text)[i]];
-    }
-
-    return textEncrypt;
-  }
-
-  static String encryptMethod3(String text) {
     String textEncrypt = "";
-
-    DataModel data = _cryptMap.generateSimpleMap();
     for (int i = 0; i < text.length; i++) {
       textEncrypt += data.mAsciiUni[text[i]]!;
     }
 
     textEncrypt = _cryptMap.charList[data.firstPivot] + textEncrypt;
 
-    return textEncrypt;
+    // Prepend salt if it was newly generated (not provided)
+    final result = salt == null ? saltValue + textEncrypt : textEncrypt;
+    return result;
   }
 
-  static String decryptMethod1(String s) {
-    int pivot = _cryptMap.charList.indexOf(s[0]);
-    int gap = _cryptMap.charList.indexOf(s[s.length - 1]);
+  static String decryptMethod1(String s, {String? salt}) {
+    // Extract salt if not provided
+    String saltValue = salt ?? "";
+    String ciphertext = s;
+
+    if (salt == null) {
+      // Salt is 16 characters at the beginning
+      if (s.length > 16) {
+        saltValue = s.substring(0, 16);
+        ciphertext = s.substring(16);
+      }
+    }
 
     try {
-      DataModel data = _cryptMap.regenerateMap(pivot, gap);
+      final data = _cryptMap.regenerateMap(0, 0, salt: saltValue);
+      // We need firstPivot and gap from the salt-reproduced map
+      // Since regenerateMap needs fP and gap, we use a different approach
+      // The salt reproduces the same map, so we can use the first/last chars
+      // to determine pivot and gap
+
+      // Use the salt-reproduced map's structure
+      // First char of ciphertext = char at pivot position
+      // Last char of ciphertext = char at gap position
+      if (ciphertext.length < 2) return s;
+
+      final int pivot = _cryptMap.charList.indexOf(ciphertext[0]);
+      final int gap = _cryptMap.charList.indexOf(ciphertext[ciphertext.length - 1]);
+
+      final data2 = _cryptMap.regenerateMap(pivot, gap, salt: saltValue);
 
       String decrypt = "";
-      for (int i = 1; i < s.length - 1; i++) {
-        decrypt += data.mUniAscii[s[i]]!;
+      for (int i = 1; i < ciphertext.length - 1; i++) {
+        decrypt += data2.mUniAscii[ciphertext[i]]!;
       }
-
       return decrypt;
     } catch (e) {
       return s;
     }
   }
 
-  static String decryptMethod2(String s) {
-    try {
-      String decrypt =
-          const AsciiDecoder().convert([_cryptMap.charList.indexOf(s[0])])[0];
+  static String decryptMethod3(String s, {String? salt}) {
+    // Extract salt if not provided
+    String saltValue = salt ?? "";
+    String ciphertext = s;
 
-      for (int i = 1; i < s.length; i++) {
-        int gap = 0;
-        if (i >= s.length / 3 && i <= (s.length * 2) / 3) {
-          gap = s.length % 20 + 1;
-        } else if (i >= (s.length * 2) / 3 && i <= s.length) {
-          gap = s.length % 50 + 1;
-        }
-
-        decrypt += const AsciiDecoder().convert([
-          (sqrt(_cryptMap.charList.indexOf(s[i]) -
-                  _cryptMap.charList.indexOf(s[0]) -
-                  (s.length % 100 + 1) -
-                  gap))
-              .toInt()
-        ]);
+    if (salt == null) {
+      // Salt is 16 characters at the beginning
+      if (s.length > 16) {
+        saltValue = s.substring(0, 16);
+        ciphertext = s.substring(16);
       }
-
-      return decrypt;
-    } catch (e) {
-      return s;
     }
-  }
 
-  static String decryptMethod3(String s) {
     try {
-      int pivot = _cryptMap.charList.indexOf(s[0]);
-      DataModel data = _cryptMap.regenerateMap(pivot, 1);
-
+      final data = _cryptMap.generateSimpleMap(salt: saltValue);
       String decrypt = "";
-      for (int i = 1; i < s.length; i++) {
-        decrypt += data.mUniAscii[s[i]]!;
+      for (int i = 1; i < ciphertext.length; i++) {
+        decrypt += data.mUniAscii[ciphertext[i]]!;
       }
-
       return decrypt;
     } catch (e) {
       return s;

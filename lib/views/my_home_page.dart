@@ -35,7 +35,11 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
 
-    GuayabaDecode.load();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    await GuayabaDecode.load();
   }
 
   @override
