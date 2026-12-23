@@ -88,7 +88,21 @@ void main() {
       expect(GuayabaDecode.decryptMethod3(encrypted2), equals(original));
     });
 
-    test('MethodsMap has 2 entries', () {
+    test('Method 1 throws on malformed ciphertext', () {
+  expect(() => GuayabaDecode.decryptMethod1(''), throwsA(isA<DecryptionException>()));
+  expect(() => GuayabaDecode.decryptMethod1('x'), throwsA(isA<DecryptionException>()));
+});
+
+test('Method 3 throws on malformed ciphertext', () {
+  expect(() => GuayabaDecode.decryptMethod3(''), throwsA(isA<DecryptionException>()));
+});
+
+test('Method 1 throws on bad pivot/gap characters', () {
+  expect(() => GuayabaDecode.decryptMethod1('\u{FA2D}x\u{FA2D}'),
+      throwsA(isA<DecryptionException>()));
+});
+
+test('MethodsMap has 2 entries', () {
       expect(GuayabaDecode.methodsMap.length, equals(2));
     });
 

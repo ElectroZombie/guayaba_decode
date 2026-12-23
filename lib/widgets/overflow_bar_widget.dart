@@ -142,18 +142,17 @@ void textEncoder(TextEditingController textController, Function textCallback,
 }
 
 void textDecoder(TextEditingController textController, Function textCallback,
-    CryptMethodProvider prov, bool flagCrypt, context) {
+    CryptMethodProvider prov, bool flagCrypt, BuildContext context) {
   if (!flagCrypt) {
     showError(context, "THE TEXT HAS NOT BEEN ENCRYPTED YET");
   } else {
     String text = textController.text;
-    String decryptedText =
-        GuayabaDecode.methodsMap[prov.typeEncrypt]!.T!.K!(text);
-
-    if (decryptedText == text) {
-      showError(context, "THE DE-ENCRYPT HAS FAILED");
-    } else {
+    try {
+      final decryptedText =
+          GuayabaDecode.methodsMap[prov.typeEncrypt]!.T!.K!(text);
       textCallback(decryptedText, "WRITE THE TEXT", !flagCrypt);
+    } catch (e) {
+      showError(context, "THE DE-ENCRYPT HAS FAILED: $e");
     }
   }
 }

@@ -10,6 +10,14 @@ import '../structs/cryptmap.dart';
 import '../models/data_model.dart';
 import '../utils/tuple.dart' show Tuple;
 
+/// Thrown when decryption fails (wrong method, bad ciphertext, unsupported chars, etc.).
+class DecryptionException implements Exception {
+  final String message;
+  const DecryptionException(this.message);
+  @override
+  String toString() => 'DecryptionException: $message';
+}
+
 class GuayabaDecode {
   static List<dynamic> _jsonData = [];
   static List<String> _charList = [];
@@ -101,29 +109,35 @@ class GuayabaDecode {
     }
 
     try {
-      final data = _cryptMap.regenerateMap(0, 0, salt: saltValue);
-      // We need firstPivot and gap from the salt-reproduced map
-      // Since regenerateMap needs fP and gap, we use a different approach
-      // The salt reproduces the same map, so we can use the first/last chars
-      // to determine pivot and gap
-
-      // Use the salt-reproduced map's structure
       // First char of ciphertext = char at pivot position
       // Last char of ciphertext = char at gap position
-      if (ciphertext.length < 2) return s;
+      if (ciphertext.length < 2) {
+        throw const DecryptionException('Ciphertext is too short.');
+      }
 
       final int pivot = _cryptMap.charList.indexOf(ciphertext[0]);
       final int gap = _cryptMap.charList.indexOf(ciphertext[ciphertext.length - 1]);
+      if (pivot < 0 || gap < 0) {
+        throw const DecryptionException(
+            'Ciphertext frame characters are not in the Guayaba alphabet.');
+      }
 
       final data2 = _cryptMap.regenerateMap(pivot, gap, salt: saltValue);
 
       String decrypt = "";
       for (int i = 1; i < ciphertext.length - 1; i++) {
-        decrypt += data2.mUniAscii[ciphertext[i]]!;
+        final mapped = data2.mUniAscii[ciphertext[i]];
+        if (mapped == null) {
+          throw const DecryptionException(
+              'Ciphertext contains an unsupported character.');
+        }
+        decrypt += mapped;
       }
       return decrypt;
+    } on DecryptionException {
+      rethrow;
     } catch (e) {
-      return s;
+      throw DecryptionException('Unable to decode Method 1 ciphertext: $e');
     }
   }
 
@@ -141,14 +155,25 @@ class GuayabaDecode {
     }
 
     try {
+      if (ciphertext.length < 1) {
+        throw const DecryptionException('Ciphertext is empty.');
+      }
+
       final data = _cryptMap.generateSimpleMap(salt: saltValue);
       String decrypt = "";
       for (int i = 1; i < ciphertext.length; i++) {
-        decrypt += data.mUniAscii[ciphertext[i]]!;
+        final mapped = data.mUniAscii[ciphertext[i]];
+        if (mapped == null) {
+          throw const DecryptionException(
+              'Ciphertext contains an unsupported character.');
+        }
+        decrypt += mapped;
       }
       return decrypt;
+    } on DecryptionException {
+      rethrow;
     } catch (e) {
-      return s;
+      throw DecryptionException('Unable to decode Method 3 ciphertext: $e');
     }
   }
 }
