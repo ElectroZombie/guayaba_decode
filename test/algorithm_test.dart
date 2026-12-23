@@ -3,47 +3,48 @@ import 'package:guayaba_decode/services/guayaba_decode_package.dart';
 
 void main() {
   setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     await GuayabaDecode.load();
   });
 
   group('Guayaba Decode Algorithm Tests', () {
     test('Method 1: Basic roundtrip', () {
-      final original = 'Hello Guayaba Language 123';
+      const original = 'Hello Guayaba Language 123';
       final encrypted = GuayabaDecode.encryptMethod1(original);
       final decrypted = GuayabaDecode.decryptMethod1(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 1: Single character', () {
-      final original = 'A';
+      const original = 'A';
       final encrypted = GuayabaDecode.encryptMethod1(original);
       final decrypted = GuayabaDecode.decryptMethod1(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 1: Empty string', () {
-      final original = '';
+      const original = '';
       final encrypted = GuayabaDecode.encryptMethod1(original);
       final decrypted = GuayabaDecode.decryptMethod1(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 1: Longer text (50+ chars)', () {
-      final original = 'This is a longer text to test the encryption method number one with more content';
+      const original = 'This is a longer text to test the encryption method number one with more content';
       final encrypted = GuayabaDecode.encryptMethod1(original);
       final decrypted = GuayabaDecode.decryptMethod1(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 1: Special characters', () {
-      final original = '!@#\$%^&*()1234567890-=';
+      const original = '!@#\$%^&*()1234567890-=';
       final encrypted = GuayabaDecode.encryptMethod1(original);
       final decrypted = GuayabaDecode.decryptMethod1(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 1: Different encryptions differ', () {
-      final original = 'Test consistency';
+      const original = 'Test consistency';
       final encrypted1 = GuayabaDecode.encryptMethod1(original);
       final encrypted2 = GuayabaDecode.encryptMethod1(original);
       expect(encrypted1, isNot(equals(encrypted2)));
@@ -52,35 +53,35 @@ void main() {
     });
 
     test('Method 3: Basic roundtrip', () {
-      final original = 'Hello Method 3';
+      const original = 'Hello Method 3';
       final encrypted = GuayabaDecode.encryptMethod3(original);
       final decrypted = GuayabaDecode.decryptMethod3(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 3: Single character', () {
-      final original = 'X';
+      const original = 'X';
       final encrypted = GuayabaDecode.encryptMethod3(original);
       final decrypted = GuayabaDecode.decryptMethod3(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 3: Longer text (50+ chars)', () {
-      final original = 'This is a longer text to test the encryption method number three with more content';
+      const original = 'This is a longer text to test the encryption method number three with more content';
       final encrypted = GuayabaDecode.encryptMethod3(original);
       final decrypted = GuayabaDecode.decryptMethod3(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 3: Special characters', () {
-      final original = '!@#\$%^&*()1234567890-=';
+      const original = '!@#\$%^&*()1234567890-=';
       final encrypted = GuayabaDecode.encryptMethod3(original);
       final decrypted = GuayabaDecode.decryptMethod3(encrypted);
       expect(decrypted, equals(original));
     });
 
     test('Method 3: Different encryptions differ', () {
-      final original = 'Test consistency 3';
+      const original = 'Test consistency 3';
       final encrypted1 = GuayabaDecode.encryptMethod3(original);
       final encrypted2 = GuayabaDecode.encryptMethod3(original);
       expect(encrypted1, isNot(equals(encrypted2)));

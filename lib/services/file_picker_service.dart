@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -40,13 +39,13 @@ class FilePickerService {
       if (extension == 'txt') {
         return await File(filePath).readAsString();
       } else if (extension == 'docx') {
-        final lines = await DocxDecoder().stream(filePath).toList();
+        final lines = await const DocxDecoder().stream(filePath).toList();
         return lines.join('\n');
       } else if (extension == 'doc') {
         throw const FileHandlingException(
             'Legacy .doc format is not supported. Please use .txt or .docx.');
       } else {
-        throw const FileHandlingException('Unsupported file type: $extension');
+        throw FileHandlingException('Unsupported file type: $extension');
       }
     } on FileHandlingException {
       rethrow;
@@ -86,7 +85,10 @@ class FilePickerService {
 
   static Future<Uint8List> _encodeDocx(String content) async {
     final stream = Stream.fromIterable([content]).transform(const DocxEncoder());
-    final bytes = await stream.join();
+    final List<int> bytes = [];
+    await for (final chunk in stream) {
+      bytes.addAll(chunk);
+    }
     return Uint8List.fromList(bytes);
   }
 }
