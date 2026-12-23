@@ -77,14 +77,13 @@ Widget overflowBarRight(TextEditingController textController,
     overflowAlignment: OverflowBarAlignment.start,
     children: [
       IconButton(
-          onPressed: () =>
-              loadFile(textController, textCallback, flagCrypt, context),
+          onPressed: () => loadFile(textController, textCallback, flagCrypt, context),
           icon: const Icon(Icons.file_open),
           color: Colors.black87,
           hoverColor: const Color.fromARGB(101, 111, 8, 8),
           tooltip: "LOAD FILE"),
       IconButton(
-          onPressed: () => FilePickerService.saveFile(textController.text),
+          onPressed: () => saveFile(textController, context),
           icon: const Icon(Icons.save),
           color: Colors.black87,
           hoverColor: const Color.fromARGB(101, 111, 8, 8),
@@ -94,34 +93,76 @@ Widget overflowBarRight(TextEditingController textController,
 }
 
 void loadFile(TextEditingController textController, Function textCallback,
-    bool flagCrypt, context) async {
-  String content = await FilePickerService.loadFile();
-  if (content != "") {
-    await showDialog(
-        context: context,
-        builder: (context) {
-          return AlertDialog(
-            title: const Text('ADVICE'),
-            backgroundColor: const Color.fromARGB(255, 69, 74, 81),
-            content: const Text(
-              "CONTENT LOADED",
-              style: TextStyle(color: Colors.black87, fontSize: 18),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text('OK'),
+    bool flagCrypt, BuildContext context) async {
+  try {
+    String content = await FilePickerService.loadFile();
+    if (content != "") {
+      await showDialog(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('ADVICE'),
+              backgroundColor: const Color.fromARGB(255, 69, 74, 81),
+              content: const Text(
+                "CONTENT LOADED",
+                style: TextStyle(color: Colors.black87, fontSize: 18),
               ),
-            ],
-          );
-        });
-    if (watchFirstChar(content)) {
-      textCallback(content, "TEXT ENCRYPTED", true);
-    } else {
-      textCallback(content, "WRITE THE TEXT", false);
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          });
+      if (watchFirstChar(content)) {
+        textCallback(content, "TEXT ENCRYPTED", true);
+      } else {
+        textCallback(content, "WRITE THE TEXT", false);
+      }
     }
+  } on FileHandlingException catch (e) {
+    showError(context, e.message);
+  }
+}
+
+void saveFile(TextEditingController textController, BuildContext context) async {
+  try {
+    final outcome = await FilePickerService.saveFile(textController.text);
+    switch (outcome) {
+      case SaveOutcome.saved:
+        await showDialog(
+            context: context,
+            builder: (context) {
+              return AlertDialog(
+                title: const Text('ADVICE'),
+                backgroundColor: const Color.fromARGB(255, 69, 74, 81),
+                content: const Text(
+                  "FILE SAVED",
+                  style: TextStyle(color: Colors.black87, fontSize: 18),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    child: const Text('OK'),
+                  ),
+                ],
+              );
+            });
+        break;
+      case SaveOutcome.cancelled:
+        // User closed the dialog; no action needed
+        break;
+      case SaveOutcome.error:
+        showError(context, "FAILED TO SAVE FILE");
+        break;
+    }
+  } on FileHandlingException catch (e) {
+    showError(context, e.message);
   }
 }
 

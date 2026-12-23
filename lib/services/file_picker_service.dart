@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:typed_data';
@@ -5,62 +6,87 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:txt_docx/txt_docx.dart';
 
+/// Thrown when file loading/saving fails for a user-actionable reason.
+class FileHandlingException implements Exception {
+  final String message;
+  const FileHandlingException(this.message);
+  @override
+  String toString() => 'FileHandlingException: $message';
+}
+
+/// Result of a save operation.
+enum SaveOutcome { saved, cancelled, error }
+
 class FilePickerService {
   static Future<String> loadFile() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       dialogTitle: "OPEN FILE",
       lockParentWindow: true,
-      allowedExtensions: ['txt', 'docx', 'doc'],
+      allowedExtensions: ['txt', 'docx'],
     );
 
     if (result != null) {
-      String? content = await loadFileContent(result.files.single.path!);
-      return content!;
+      return await loadFileContent(result.files.single.path!);
     } else {
-      return "";
+      return ""; // User cancelled
     }
   }
 
-  static Future<String?> loadFileContent(String filePath) async {
-    // Get the file extension to choose the right method
-    String extension = filePath.split('.').last.toLowerCase();
+  static Future<String> loadFileContent(String filePath) async {
+    final String extension = filePath.split('.').last.toLowerCase();
 
     try {
       if (extension == 'txt') {
-        // Read plain text files using dart:io [citation:5]
-        File file = File(filePath);
-        return await file.readAsString();
-      } else if (extension == 'doc' || extension == 'docx') {
-        // Extract text from Word documents using the doc_text plugin [citation:10]
-        return await const DocxDecoder()
-            .stream(filePath)
-            .transform(utf8.encoder)
-            .pipe(stdout);
+        return await File(filePath).readAsString();
+      } else if (extension == 'docx') {
+        final lines = await DocxDecoder().stream(filePath).toList();
+        return lines.join('\n');
+      } else if (extension == 'doc') {
+        throw const FileHandlingException(
+            'Legacy .doc format is not supported. Please use .txt or .docx.');
       } else {
-        return 'Unsupported file type.';
+        throw const FileHandlingException('Unsupported file type: $extension');
       }
+    } on FileHandlingException {
+      rethrow;
     } catch (e) {
-      return 'Error reading file: $e';
+      throw FileHandlingException('Error reading file: $e');
     }
   }
 
-  static Future<bool> saveFile(String content) async {
-    try {
-      String? outputFilePath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Please select an output file:',
-          fileName: 'output',
-          allowedExtensions: ['docx', 'txt', 'doc'],
-          lockParentWindow: true,
-          type: FileType.custom,
-          bytes: Uint8List.fromList(content.codeUnits));
+  static Future<SaveOutcome> saveFile(String content) async {
+    String? path = await FilePicker.platform.saveFile(
+      dialogTitle: 'Please select an output file:',
+      fileName: 'output',
+      allowedExtensions: ['txt', 'docx'],
+      lockParentWindow: true,
+      type: FileType.custom,
+    );
 
-      if (outputFilePath == null) {
-        // User canceled the picker
-      }
-      return true;
-    } catch (e) {
-      return false;
+    if (path == null) {
+      return SaveOutcome.cancelled;
     }
+
+    try {
+      if (path.endsWith('.docx')) {
+        final bytes = await _encodeDocx(content);
+        await File(path).writeAsBytes(bytes);
+      } else {
+        // Default to .txt for any non-.docx extension
+        await File(path).writeAsString(content);
+      }
+      return SaveOutcome.saved;
+    } on FileHandlingException {
+      rethrow;
+    } catch (e) {
+      throw FileHandlingException('Error saving file: $e');
+    }
+  }
+
+  static Future<Uint8List> _encodeDocx(String content) async {
+    final stream = Stream.fromIterable([content]).transform(const DocxEncoder());
+    final bytes = await stream.join();
+    return Uint8List.fromList(bytes);
   }
 }
