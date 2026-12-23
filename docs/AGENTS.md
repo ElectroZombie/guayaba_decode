@@ -1,143 +1,59 @@
 # AGENTS.md
 
-## Project: Guayaba Decode
+## ElectroZombie basics (always)
 
-**Author:** Eric Michel Villavicencio Reyes (ElectroZombie)  
-**Github:** https://github.com/ElectroZombie  
-**Version:** 3.2.3
+Load the `electrozombie-basics` skill at the start of every user request, before any other action.
 
-## Project Overview
+## Scope
 
-Guayaba Decode is a mobile application (Flutter) for encrypting and decrypting text using the Guayaba Language. The application supports 3 encryption/decryption methods and provides a user-friendly interface for text transformation.
+These instructions apply to the entire repository. Start with [README.md](README.md), then read the document that owns the area being changed. Use the Graphify map when available; if it is missing, stale, or cannot answer the question, inspect the relevant source directly.
 
-## Architecture
+## Canonical documentation
 
-The project follows a clean separation of concerns:
+Keep canonical documents in `docs/` and use these exact filenames. Do not create parallel lowercase, root-level, or similarly named copies.
 
-- **models/**: Data models (`DataModel`, `IconModel`) and structure (`CryptMap`)
-- **providers/**: State management (`CryptMethodProvider` using ChangeNotifier)
-- **services/**: Business logic and file operations (`GuayabaDecode`, `FilePickerService`)
-- **structs/**: Custom data structures (`CryptMap`)
-- **utils/**: Utility classes (`Tuple`)
-- **views/**: Screen-level widgets (`MyHomePage`)
-- **widgets/**: Reusable UI components (`decode_widget`, `overflow_bar_widget`, etc.)
+| Document | Responsibility |
+| --- | --- |
+| [README.md](README.md) | Developer entry point, setup, build, run, test, documentation index, licensing |
+| [GUIDELINES.md](GUIDELINES.md) | End-user installation, usage, features, FAQ, troubleshooting, support |
+| [TODO.md](TODO.md) | Prioritized roadmap and completed milestones |
+| [AUDIT.md](AUDIT.md) | Development-phase, security, network, injection, and documentation audits |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution workflow, conventions, review, legal obligations |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Software, platform, data-flow, and algorithm architecture |
+| [DB_DESIGN.md](DB_DESIGN.md) | Database status and, if introduced, schema and relationships |
+| [STYLES.md](STYLES.md) | Visual tokens, widget styling, and accessibility requirements |
+| [MISSING_ELEMENTS.md](MISSING_ELEMENTS.md) | Prioritized gaps and acceptance criteria linked to the roadmap |
+| [AGENTS.md](AGENTS.md) | Instructions for AI agents |
 
-## Key Components
+Create `API.md` only if a public programmatic API is introduced. Create `SAAS.md` only if an external SaaS provider is integrated. Each fact has one owning document; other documents link to it instead of repeating it.
 
-### Encryption Methods (3 methods supported)
+## Working rules
 
-1. **Method 1**: Simple character mapping using pivot and gap generation
-2. **Method 2**: Complex encryption with gap calculation based on text position
-3. **Method 3**: Simple mapping using `generateSimpleMap()`
+1. Run the task through `ponytail`: make the smallest complete change and leave appropriate validation.
+2. Use relevant technology skills when their trigger conditions apply.
+3. Ask before making ambiguous product, security, distribution, or destructive choices.
+4. Read existing changes carefully and do not overwrite unrelated work.
+5. Keep the Graphify map synchronized when it is available and functional.
+6. Update the owning documentation in the same logical step as the code, assets, configuration, workflows, styles, dependencies, or licensing it describes.
+7. Review [TODO.md](TODO.md) and [MISSING_ELEMENTS.md](MISSING_ELEMENTS.md) when finishing work; keep both prioritized and cross-linked.
+8. Validate documentation links and commands affected by the change. Run the relevant software checks listed in [README.md](README.md) for code changes.
+9. UI, style, layout, window, and visible-text changes also require explicit user visual confirmation before they are considered complete.
 
-### Core Classes
+## Project guardrails
 
-- **`DataModel`**: Holds the mapping between Unicode and ASCII characters (`mUniAscii`, `mAsciiUni`), plus `firstPivot` and `gap` values
-- **`CryptMap`**: Generates and regenerates the character mapping maps using random pivot and gap values
-- **`Tuple`**: Generic tuple class used to pair functions and icon models
-- **`CryptMethodProvider`**: State provider that manages the active encryption method and associated icon state
+- Preserve compatibility with `assets/chars.json`; changing it can affect decryption compatibility.
+- Treat encryption changes as security-sensitive. Add round-trip and edge-case tests and record findings in [AUDIT.md](AUDIT.md).
+- Do not describe planned features as implemented. Verify feature claims against the current source.
+- Keep machine-local SDK paths and credentials out of committed documentation and source.
+- Follow [ARCHITECTURE.md](ARCHITECTURE.md) for structural decisions and [STYLES.md](STYLES.md) for visual decisions.
 
-### File Handling
+## Git and milestones
 
-- **`FilePickerService`**: Handles picking and saving files (txt, doc, docx formats)
-- Assets: `assets/chars.json` contains the character list used for encryption
+- Commit each logical step only with the user's authorization, using the configured global `user.name` and `user.email`; do not replace them with repository-local identities.
+- Use focused Conventional Commit messages as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+- Tag only committed, documented, meaningful roadmap milestones with semantic versions and descriptive annotated messages. Never tag initial setup, generated output, or intermediate work.
+- Do not rewrite history or mutate Git state unless the user has authorized the specific operation.
 
-## Usage
+## Legal
 
-### Encryption
-
-1. Select an encryption method (1, 2, or 3) from the popup menu
-2. Enter or paste the text to encrypt
-3. The encrypted text appears in real-time as you type
-4. Use "COPY TO CLIPBOARD" to copy the result
-5. Use "SAVE FILE" to save as .txt, .docx, or .doc
-
-### Decryption
-
-1. Ensure the text is encrypted (flag indicates encrypted state)
-2. Select the matching encryption method
-3. Enter the encrypted text
-4. The decrypted text appears
-5. Use "COPY TO CLIPBOARD" or "SAVE FILE" to export
-
-## Methods Map
-
-The application maintains a static map of encryption methods:
-
-```dart
-static Map<int, Tuple<Tuple<Function, Function>, IconModel>> methodsMap = {
-  1: Tuple(
-      T: Tuple(
-          T: GuayabaDecode.encryptMethod1, K: GuayabaDecode.decryptMethod1),
-      K: IconModel(active: true)),
-  2: Tuple(
-      T: Tuple(
-          T: GuayabaDecode.encryptMethod2, K: GuayabaDecode.decryptMethod2),
-      K: IconModel(active: false)),
-  3: Tuple(
-      T: Tuple(
-          T: GuayabaDecode.encryptMethod3, K: GuayabaDecode.decryptMethod3),
-      K: IconModel(active: false)),
-};
-```
-
-## Building & Running
-
-### Prerequisites
-
-- Flutter SDK: >=3.4.0 <4.0.0
-- Dart SDK: compatible with Flutter
-- Android SDK (for Android builds)
-- Java 21+
-
-### Commands
-
-```bash
-# Get dependencies
-flutter pub get
-
-# Run the app
-flutter run
-
-# Build for Android
-flutter build android
-
-# Build for iOS
-flutter build ios
-```
-
-### Build Specs (from README)
-
-- Java Version: 21.0.10+7
-- Dart SDK: 3.10.4
-- Flutter SDK: 3.38.5
-- Android SDK: 36.0.0
-- VSCode: 1.107.1
-- OS: Linux x64 6.12.68-1-MANJARO
-
-## Assets
-
-- `assets/chars.json`: Character list for encryption algorithms
-- `assets/images/logo.png`: Application logo
-
-## Licensing
-
-This is a private project by ElectroZombie. See root for details.
-
-## ElectroZombie Basics Directives
-
-This project follows the ElectroZombie basics programming directives:
-
-1. **Documentation** — Documentation is created in a `docs` folder and includes `AGENTS.md` with project overview, architecture, and usage information.
-
-2. **Skill Usage** — Pertinent skills are used when the technology demands it and they are available (e.g., dart, flutter, go skills as applicable).
-
-3. **Clarification** — Ambiguous situations or choices are clarified with the user before proceeding with implementation.
-
-4. **Roadmap & Docs Updates** — The roadmap and all documentation are kept updated in every step of the development process.
-
-5. **Git Commits** — Changes are committed in every logical step using the user's global git identity.
-
-6. **Git Identity** — The user's global git identity (name and email) is used for all commits. This project uses:
-   - Name: ElectroZombie
-   - Email: daphniphyllum901@gmail.com
+Follow the licensing, attribution, and distribution rules in [README.md](README.md#licensing-and-distribution) and the contributor obligations in [CONTRIBUTING.md](CONTRIBUTING.md#licensing-and-attribution).
