@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 
 import '../models/icon_model.dart' show IconModel;
 import '../structs/cryptmap.dart';
-import '../models/data_model.dart';
 import '../utils/tuple.dart' show Tuple;
 
 /// Thrown when decryption fails (wrong method, bad ciphertext, unsupported chars, etc.).
@@ -155,7 +154,7 @@ class GuayabaDecode {
     }
 
     try {
-      if (ciphertext.length < 1) {
+      if (ciphertext.isEmpty) {
         throw const DecryptionException('Ciphertext is empty.');
       }
 

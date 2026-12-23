@@ -13,12 +13,12 @@ class CryptMap {
     }
   }
 
-  DataModel generateMap() {
-    Random ran = Random();
-    int pivot = ran.nextInt(255);
-    int gap = ran.nextInt(255) + 1;
+  DataModel generateMap({String? salt}) {
+    final rand = _getSecureRand(salt);
+    int pivot = rand.nextInt(255);
+    int gap = rand.nextInt(255) + 1;
     while (_areCoprimes(256, gap)) {
-      gap = ran.nextInt(255) + 1;
+      gap = rand.nextInt(255) + 1;
     }
 
     Map<String, String> mau = {};
@@ -26,53 +26,67 @@ class CryptMap {
 
     int firstPivot = pivot;
 
-    int sum = pivot;
+    int charListLength = charList.length;
+    int sum = pivot % charListLength;
     for (int i = 0; i < _chars.length; i++) {
       mau[_chars[pivot]] = charList[sum];
       mua[charList[sum]] = _chars[pivot];
 
       pivot += gap;
       pivot %= 256;
-      sum += pivot;
+      sum = (sum + pivot) % charListLength;
     }
     return DataModel(mua, mau, firstPivot, gap);
   }
 
-  DataModel generateSimpleMap() {
-    Map<String, String> mau = {};
-    Map<String, String> mua = {};
-
-    Random ran = Random();
-    int pivot = ran.nextInt(255);
+  DataModel generateSimpleMap({String? salt}) {
+    final rand = _getSecureRand(salt);
+    int pivot = rand.nextInt(255);
 
     int firstPivot = pivot;
 
-    int sum = pivot;
+    Map<String, String> mau = {};
+    Map<String, String> mua = {};
+
+    int charListLength = charList.length;
+    int sum = pivot % charListLength;
     for (int i = 0; i < _chars.length; i++) {
       mau[_chars[pivot]] = charList[sum];
       mua[charList[sum]] = _chars[pivot];
 
       pivot++;
       pivot %= 256;
-      sum += pivot;
+      sum = (sum + pivot) % charListLength;
     }
     return DataModel(mua, mau, firstPivot, 1);
   }
 
-  DataModel regenerateMap(int fP, int gap) {
+  /// Internal method to get a secure random instance.
+  /// If [salt] is provided, it's used as a seed for reproducible results.
+  Random _getSecureRand(String? salt) {
+    if (salt != null && salt.isNotEmpty) {
+      // Use salt as seed for reproducible random sequence
+      final seed = salt.codeUnits.reduce((a, b) => a * 31 + b);
+      return Random(seed);
+    }
+    return Random.secure();
+  }
+
+  DataModel regenerateMap(int fP, int gap, {String? salt}) {
+    int pivot = fP;
+    int charListLength = charList.length;
+    int sum = fP % charListLength;
+
     Map<String, String> mau = {};
     Map<String, String> mua = {};
 
-    int pivot = fP;
-
-    int sum = fP;
     for (int i = 0; i < _chars.length; i++) {
       mau[_chars[pivot]] = charList[sum];
       mua[charList[sum]] = _chars[pivot];
 
       pivot += gap;
       pivot %= 256;
-      sum += pivot;
+      sum = (sum + pivot) % charListLength;
     }
     return DataModel(mua, mau, fP, gap);
   }
